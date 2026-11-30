@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import useAxios from "../hooks/useAxios";
 import BookCard from "./BookCard";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams, Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -176,6 +176,10 @@ const AllBooks = () => {
           </Select>
         </FormControl>
       </Box>
+      <Typography sx={{ textAlign: "center", mt: 2 }}>
+        Can&apos;t find the book you&apos;re looking for?{" "}
+        <Link to="/request-book">Request it from the library</Link>
+      </Typography>
       {isLoading ? (
         // Skeleton cards in the exact grid the books will fill — the page
         // keeps its shape while loading instead of jumping from a lone

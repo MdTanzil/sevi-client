@@ -9,7 +9,11 @@ import {
   CardContent,
   Chip,
   CircularProgress,
+  FormControl,
+  InputLabel,
+  MenuItem,
   Pagination,
+  Select,
   Table,
   TableBody,
   TableCell,
@@ -22,6 +26,7 @@ import {
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import CheckIcon from "@mui/icons-material/Check";
+import CloseIcon from "@mui/icons-material/Close";
 import useAxios from "../hooks/useAxios";
 import useProfile from "../hooks/useProfile";
 import toast from "react-hot-toast";
@@ -54,6 +59,22 @@ DueBadge.propTypes = {
   record: PropTypes.object,
 };
 
+// Status badge for a book request: pending is amber, fulfilled is
+// green, rejected is red.
+const RequestStatusChip = ({ status }) => {
+  if (status === "fulfilled") {
+    return <Chip label="Fulfilled" color="success" size="small" />;
+  }
+  if (status === "rejected") {
+    return <Chip label="Rejected" color="error" size="small" />;
+  }
+  return <Chip label="Pending" color="warning" size="small" />;
+};
+
+RequestStatusChip.propTypes = {
+  status: PropTypes.string,
+};
+
 // Read-only stock display for one book: the quantity plus an
 // "Out of stock" chip at zero. Stock is changed from the Edit link
 // (Update Book page), not inline.
@@ -71,7 +92,7 @@ StockDisplay.propTypes = {
   book: PropTypes.object.isRequired,
 };
 
-const VALID_SECTIONS = ["overview", "books", "borrows", "categories"];
+const VALID_SECTIONS = ["overview", "books", "borrows", "categories", "requests"];
 
 const Dashboard = () => {
   const axios = useAxios();
@@ -89,6 +110,13 @@ const Dashboard = () => {
   const [categorySearch, setCategorySearch] = useState("");
   const [categoriesPage, setCategoriesPage] = useState(1);
   const [borrowsPage, setBorrowsPage] = useState(1);
+  // Book requests: status filter + pagination + the request awaiting
+  // deletion in the confirm dialog.
+  const [requestsFilter, setRequestsFilter] = useState("all");
+  const [requestsPage, setRequestsPage] = useState(1);
+  const [pendingDeleteRequest, setPendingDeleteRequest] = useState(null);
+  const [deletingRequestId, setDeletingRequestId] = useState(null);
+  const [updatingRequestId, setUpdatingRequestId] = useState(null);
   // Category add/edit dialog: { open, category } (category null = add).
   const [categoryDialog, setCategoryDialog] = useState({
     open: false,
@@ -196,6 +224,21 @@ const Dashboard = () => {
     enabled: canManageBooks,
   });
 
+  // Book requests from members, for the Requests section.
+  const {
+    data: bookRequests = [],
+    isLoading: bookRequestsLoading,
+    isError: bookRequestsError,
+    refetch: refetchBookRequests,
+  } = useQuery({
+    queryKey: ["adminBookRequests"],
+    queryFn: async () => {
+      const res = await axios.get("/admin/book-requests");
+      return res.data;
+    },
+    enabled: canManageBooks,
+  });
+
   const displayBooks = useMemo(
     () => filterBooks(books, searchTerm),
     [books, searchTerm]
@@ -227,6 +270,16 @@ const Dashboard = () => {
     );
   }, [categories, categorySearch]);
   const categoriesPaging = paginate(displayCategories, categoriesPage);
+
+  // Book requests, filtered by the status dropdown, then paginated.
+  const displayRequests = useMemo(() => {
+    if (requestsFilter === "all") return bookRequests;
+    return bookRequests.filter((r) => r.status === requestsFilter);
+  }, [bookRequests, requestsFilter]);
+  const requestsPaging = paginate(displayRequests, requestsPage);
+  const pendingRequestsCount = bookRequests.filter(
+    (r) => r.status === "pending"
+  ).length;
 
   // Borrow tracking: group the active borrows by borrower — how many
   // books each user currently holds, and their earliest due date.
@@ -375,12 +428,61 @@ const Dashboard = () => {
     }
   };
 
+  // Decide a book request (librarian/admin only): mark it fulfilled,
+  // reject it, or reopen a decided one back to pending.
+  const handleRequestStatus = async (request, status) => {
+    setUpdatingRequestId(request._id);
+    try {
+      await axios.patch(`/admin/book-requests/${request._id}`, { status });
+      toast.success(
+        status === "fulfilled"
+          ? `"${request.title}" marked as fulfilled`
+          : status === "rejected"
+          ? `"${request.title}" rejected`
+          : `"${request.title}" reopened`
+      );
+      refetchBookRequests();
+    } catch (error) {
+      toast.error(
+        error?.response?.data?.error ||
+          "Could not update the book request. Please try again."
+      );
+    } finally {
+      setUpdatingRequestId(null);
+    }
+  };
+
+  // Delete a book request (librarian/admin only).
+  const handleDeleteRequest = async (request) => {
+    setPendingDeleteRequest(null);
+    setDeletingRequestId(request._id);
+    // Optimistic: drop the row from the table immediately (see
+    // handleDeleteBook).
+    queryClient.setQueryData(["adminBookRequests"], (old) =>
+      Array.isArray(old) ? old.filter((r) => r._id !== request._id) : old
+    );
+    try {
+      await axios.delete(`/book-requests/${request._id}`);
+      toast.success(`Request for "${request.title}" deleted`);
+      refetchBookRequests();
+    } catch (error) {
+      toast.error(
+        error?.response?.data?.error ||
+          "Could not delete the book request. Please try again."
+      );
+      refetchBookRequests();
+    } finally {
+      setDeletingRequestId(null);
+    }
+  };
+
   const handleRetry = () => {
     refetchStats();
     refetchBooks();
     refetchBorrows();
     refetchCategories();
     refetchAdminUsers();
+    refetchBookRequests();
   };
 
   if (profileLoading) {
@@ -1180,6 +1282,310 @@ const Dashboard = () => {
         </>
       )}
 
+      {section === "requests" && (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3 mt-6">
+            <h2 className="text-2xl font-bold playfair">
+              Book Requests
+              <span className="text-base font-normal opacity-70 ml-2">
+                ({bookRequests.length}
+                {pendingRequestsCount > 0 &&
+                  `, ${pendingRequestsCount} pending`}
+                )
+              </span>
+            </h2>
+            <FormControl size="small" sx={{ minWidth: "10rem" }}>
+              <InputLabel id="requests-filter-label">Status</InputLabel>
+              <Select
+                labelId="requests-filter-label"
+                value={requestsFilter}
+                label="Status"
+                onChange={(event) => {
+                  setRequestsFilter(event.target.value);
+                  setRequestsPage(1);
+                }}
+              >
+                <MenuItem value="all">All</MenuItem>
+                <MenuItem value="pending">Pending</MenuItem>
+                <MenuItem value="fulfilled">Fulfilled</MenuItem>
+                <MenuItem value="rejected">Rejected</MenuItem>
+              </Select>
+            </FormControl>
+          </div>
+          {bookRequests.length > 0 && (
+            <p className="mt-4 poppins">
+              Showing {requestsPaging.rangeStart}–{requestsPaging.rangeEnd}{" "}
+              of {displayRequests.length} requests
+            </p>
+          )}
+          <Card elevation={4} className="mt-4 mb-6">
+            <CardContent
+              sx={{
+                p: { xs: 2, sm: 4 },
+                "&:last-child": { pb: { xs: 2, sm: 4 } },
+              }}
+            >
+              {bookRequestsLoading ? (
+                <div className="flex justify-center my-8">
+                  <CircularProgress size={48} />
+                </div>
+              ) : bookRequestsError ? (
+                <div className="text-center my-8">
+                  <p className="font-bold">
+                    Could not load the book requests
+                  </p>
+                  <Button
+                    variant="contained"
+                    size="small"
+                    onClick={() => refetchBookRequests()}
+                    sx={{ mt: 2 }}
+                  >
+                    Try again
+                  </Button>
+                </div>
+              ) : displayRequests.length === 0 ? (
+                <p className="text-center my-8 opacity-70">
+                  {requestsFilter === "all"
+                    ? "No book requests yet. When a member asks for a book the library doesn't own, it shows up here."
+                    : `No ${requestsFilter} requests.`}
+                </p>
+              ) : (
+                <>
+                  {/* Mobile: stacked cards (a 5-column table does not fit). */}
+                  <div className="md:hidden space-y-3">
+                    {requestsPaging.pageItems.map((request) => (
+                      <Box
+                        key={request._id}
+                        sx={{
+                          borderRadius: 2,
+                          border: 1,
+                          borderColor: "divider",
+                          p: 1.5,
+                        }}
+                      >
+                        <div className="flex justify-between items-start gap-2">
+                          <div className="font-medium">{request.title}</div>
+                          <RequestStatusChip status={request.status} />
+                        </div>
+                        <div className="text-sm opacity-70">
+                          by {request.author}
+                        </div>
+                        {request.notes && (
+                          <div className="text-sm mt-1">{request.notes}</div>
+                        )}
+                        <div className="text-sm mt-2 space-y-0.5">
+                          <p className="break-all">
+                            Requested by:{" "}
+                            {request.requesterName || request.email}
+                          </p>
+                          <p>
+                            Requested:{" "}
+                            {request.createdAt
+                              ? new Date(
+                                  request.createdAt
+                                ).toLocaleDateString()
+                              : "—"}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap gap-2 mt-3">
+                          {request.status === "pending" ? (
+                            <>
+                              <Button
+                                variant="outlined"
+                                color="success"
+                                size="small"
+                                startIcon={<CheckIcon />}
+                                onClick={() =>
+                                  handleRequestStatus(request, "fulfilled")
+                                }
+                                disabled={
+                                  updatingRequestId === request._id
+                                }
+                              >
+                                Mark fulfilled
+                              </Button>
+                              <Button
+                                variant="outlined"
+                                color="error"
+                                size="small"
+                                startIcon={<CloseIcon />}
+                                onClick={() =>
+                                  handleRequestStatus(request, "rejected")
+                                }
+                                disabled={
+                                  updatingRequestId === request._id
+                                }
+                              >
+                                Reject
+                              </Button>
+                            </>
+                          ) : (
+                            <Button
+                              variant="outlined"
+                              size="small"
+                              onClick={() =>
+                                handleRequestStatus(request, "pending")
+                              }
+                              disabled={
+                                updatingRequestId === request._id
+                              }
+                            >
+                              Reopen
+                            </Button>
+                          )}
+                          <Button
+                            variant="outlined"
+                            color="error"
+                            size="small"
+                            startIcon={<DeleteIcon />}
+                            onClick={() => setPendingDeleteRequest(request)}
+                            disabled={deletingRequestId === request._id}
+                          >
+                            Delete
+                          </Button>
+                        </div>
+                      </Box>
+                    ))}
+                  </div>
+                  {/* Desktop: the full table. */}
+                  <TableContainer className="hidden md:block">
+                    <Table>
+                      <TableHead>
+                        <TableRow>
+                          <TableCell>Book</TableCell>
+                          <TableCell>Requested by</TableCell>
+                          <TableCell>Requested</TableCell>
+                          <TableCell>Status</TableCell>
+                          <TableCell>Actions</TableCell>
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                        {requestsPaging.pageItems.map((request) => (
+                          <TableRow key={request._id}>
+                            <TableCell>
+                              <div className="font-medium">
+                                {request.title}
+                              </div>
+                              <div className="text-sm opacity-70">
+                                by {request.author}
+                              </div>
+                              {request.notes && (
+                                <div className="text-sm mt-1">
+                                  {request.notes}
+                                </div>
+                              )}
+                            </TableCell>
+                            <TableCell className="break-all">
+                              {request.requesterName || request.email}
+                              {request.requesterName &&
+                                request.requesterName !== request.email && (
+                                  <div className="text-sm opacity-70">
+                                    {request.email}
+                                  </div>
+                                )}
+                            </TableCell>
+                            <TableCell>
+                              {request.createdAt
+                                ? new Date(
+                                    request.createdAt
+                                  ).toLocaleDateString()
+                                : "—"}
+                            </TableCell>
+                            <TableCell>
+                              <RequestStatusChip status={request.status} />
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex flex-wrap gap-2">
+                                {request.status === "pending" ? (
+                                  <>
+                                    <Button
+                                      variant="outlined"
+                                      color="success"
+                                      size="small"
+                                      startIcon={<CheckIcon />}
+                                      onClick={() =>
+                                        handleRequestStatus(
+                                          request,
+                                          "fulfilled"
+                                        )
+                                      }
+                                      disabled={
+                                        updatingRequestId === request._id
+                                      }
+                                    >
+                                      Mark fulfilled
+                                    </Button>
+                                    <Button
+                                      variant="outlined"
+                                      color="error"
+                                      size="small"
+                                      startIcon={<CloseIcon />}
+                                      onClick={() =>
+                                        handleRequestStatus(
+                                          request,
+                                          "rejected"
+                                        )
+                                      }
+                                      disabled={
+                                        updatingRequestId === request._id
+                                      }
+                                    >
+                                      Reject
+                                    </Button>
+                                  </>
+                                ) : (
+                                  <Button
+                                    variant="outlined"
+                                    size="small"
+                                    onClick={() =>
+                                      handleRequestStatus(request, "pending")
+                                    }
+                                    disabled={
+                                      updatingRequestId === request._id
+                                    }
+                                  >
+                                    Reopen
+                                  </Button>
+                                )}
+                                <Button
+                                  variant="outlined"
+                                  color="error"
+                                  size="small"
+                                  startIcon={<DeleteIcon />}
+                                  onClick={() =>
+                                    setPendingDeleteRequest(request)
+                                  }
+                                  disabled={
+                                    deletingRequestId === request._id
+                                  }
+                                >
+                                  Delete
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </TableContainer>
+                </>
+              )}
+            </CardContent>
+          </Card>
+          {requestsPaging.totalPages > 1 && (
+            <Box sx={{ display: "flex", justifyContent: "center", my: 3 }}>
+              <Pagination
+                count={requestsPaging.totalPages}
+                page={requestsPaging.currentPage}
+                onChange={(_event, page) => setRequestsPage(page)}
+                color="primary"
+                aria-label="Book requests pages"
+              />
+            </Box>
+          )}
+        </>
+      )}
+
       {/* Dialogs shared by the sections above. */}
       <CategoryFormDialog
         open={categoryDialog.open}
@@ -1241,6 +1647,15 @@ const Dashboard = () => {
         message={`Borrowed by ${pendingMarkReturned?.email}. The book quantity will be restored by 1.`}
         confirmLabel="Mark returned"
         confirmColor="success"
+      />
+      <ConfirmDialog
+        open={Boolean(pendingDeleteRequest)}
+        onClose={() => setPendingDeleteRequest(null)}
+        onConfirm={() => handleDeleteRequest(pendingDeleteRequest)}
+        title={`Delete the request for "${pendingDeleteRequest?.title}"?`}
+        message="This permanently removes the book request."
+        confirmLabel="Delete"
+        confirmColor="error"
       />
     </DashboardLayout>
   );

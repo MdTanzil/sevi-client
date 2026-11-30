@@ -45,6 +45,7 @@ const NavBar = () => {
     { to: "/dashboard", label: "Dashboard", show: canManageBooks },
     { to: "/borrowed-book", label: "Borrowed Book", show: true },
     { to: "/wishlist", label: "Wishlist", show: true },
+    { to: "/request-book", label: "Request a Book", show: true },
   ].filter((link) => link.show);
 
   const navLinkClass = ({ isActive, isPending }) =>

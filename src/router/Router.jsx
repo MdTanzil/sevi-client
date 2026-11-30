@@ -14,6 +14,7 @@ import UpdateBook from "../pages/UpdateBook";
 import Error from "../pages/Error";
 import Reading from "../pages/Reading";
 import Profile from "../pages/Profile";
+import RequestBook from "../pages/RequestBook";
 import UsersAdmin from "../pages/UsersAdmin";
 import Dashboard from "../pages/Dashboard";
 import About from "../pages/About";
@@ -94,6 +95,14 @@ const router = createBrowserRouter([
         element: <PrivateRoute>
           <Reading></Reading>
         </PrivateRoute>
+      },
+      {
+        path: "request-book",
+        element: (
+          <PrivateRoute>
+            <RequestBook></RequestBook>
+          </PrivateRoute>
+        ),
       },
       {
         path: "profile",

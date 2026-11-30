@@ -48,6 +48,12 @@ borrow books, and track borrowed books.
 - Due-date reminders: borrowed books that are due tomorrow or today, or
   already overdue, show a notification in the navbar bell — one unread
   reminder per book, removed once the book is returned
+- Book requests: signed-in members ask for a book the library doesn't
+  own (title, author, optional notes) from the "Request a Book" page;
+  their own requests are listed there with their status, and pending
+  ones can be cancelled. Librarians and admins manage every request
+  from the dashboard's Book Requests section (mark fulfilled, reject,
+  reopen, delete)
 - Books can be borrowed for up to 5 days; the profile history and the
   borrowed-books page warn about due-soon (amber) and overdue (red) books
 - Fully responsive design for phones, tablets, and desktops; book cards

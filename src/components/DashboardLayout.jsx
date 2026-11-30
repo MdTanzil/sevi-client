@@ -16,6 +16,7 @@ import DashboardIcon from "@mui/icons-material/Dashboard";
 import BookIcon from "@mui/icons-material/Book";
 import BookmarkIcon from "@mui/icons-material/Bookmark";
 import CategoryIcon from "@mui/icons-material/Category";
+import InboxIcon from "@mui/icons-material/Inbox";
 import PeopleIcon from "@mui/icons-material/People";
 import useProfile from "../hooks/useProfile";
 
@@ -28,6 +29,7 @@ const SECTION_ITEMS = [
   { key: "books", label: "Books", icon: <BookIcon /> },
   { key: "borrows", label: "Borrowed Books", icon: <BookmarkIcon /> },
   { key: "categories", label: "Categories", icon: <CategoryIcon /> },
+  { key: "requests", label: "Book Requests", icon: <InboxIcon /> },
 ];
 
 // Shared layout for the admin area: a left sidebar (permanent on md+,
