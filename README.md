@@ -67,7 +67,9 @@ borrow books, and track borrowed books.
   pagination, add/edit/delete users, and each user's borrow history
 - Admin/librarian dashboard (`/dashboard`, linked from the navbar instead
   of Add Book): a left sidebar navigates between Overview (library stats:
-  books, copies, active/overdue borrows, users, out-of-stock books),
+  books, copies, active/overdue borrows, users, out-of-stock books — plus
+  demand insights: the most borrowed books and borrows per category,
+  with bars; titles link to the book, categories to their book list),
   Books (a searchable, paginated book list with read-only stock, links to
   edit/add books, and delete with confirmation — blocked while a book is
   borrowed), Borrowed Books (per-user tracking — who is holding how many

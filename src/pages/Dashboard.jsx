@@ -11,6 +11,7 @@ import {
   CircularProgress,
   FormControl,
   InputLabel,
+  LinearProgress,
   MenuItem,
   Pagination,
   Select,
@@ -601,6 +602,116 @@ const Dashboard = () => {
                 </CardContent>
               </Card>
             ))}
+          </div>
+
+          {/* Demand insights: what members actually borrow — the most
+              borrowed books and borrows per category (from the stats
+              response; counts cover every borrow, active + history,
+              for books still in the library). */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 mt-4 mb-6">
+            <Card elevation={4}>
+              <CardContent sx={{ p: { xs: 2, sm: 4 } }}>
+                <Typography variant="h6" component="h3" gutterBottom>
+                  Most borrowed books
+                </Typography>
+                {(stats?.mostBorrowed || []).length === 0 ? (
+                  <p className="opacity-70">
+                    No borrows yet. When members borrow books, the most
+                    borrowed ones will show here.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {stats.mostBorrowed.map((entry, index) => (
+                      <Box key={entry.bookId}>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold opacity-60 w-5">
+                            {index + 1}.
+                          </span>
+                          <Link
+                            to={`/books-details/${entry.bookId}`}
+                            className="font-medium"
+                          >
+                            {entry.bookName}
+                          </Link>
+                          <Chip
+                            label={`${entry.count} ${
+                              entry.count === 1 ? "borrow" : "borrows"
+                            }`}
+                            color="primary"
+                            size="small"
+                            sx={{ ml: "auto" }}
+                          />
+                        </div>
+                        <div className="text-sm opacity-70 ml-7">
+                          by {entry.author}
+                        </div>
+                        <LinearProgress
+                          variant="determinate"
+                          value={
+                            (entry.count / stats.mostBorrowed[0].count) * 100
+                          }
+                          sx={{
+                            height: 6,
+                            borderRadius: 3,
+                            mt: 1,
+                            ml: 3.5,
+                          }}
+                        />
+                      </Box>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+            <Card elevation={4}>
+              <CardContent sx={{ p: { xs: 2, sm: 4 } }}>
+                <Typography variant="h6" component="h3" gutterBottom>
+                  Borrows by category
+                </Typography>
+                {(stats?.borrowsByCategory || []).length === 0 ? (
+                  <p className="opacity-70">
+                    No borrows yet. When members borrow books, the
+                    categories they read most will show here.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {stats.borrowsByCategory.map((entry) => (
+                      <Box key={entry.category}>
+                        <div className="flex items-center gap-2">
+                          <Link
+                            to={`/books-category/${entry.category}`}
+                            className="font-medium"
+                          >
+                            {entry.category}
+                          </Link>
+                          <Chip
+                            label={`${entry.count} ${
+                              entry.count === 1 ? "borrow" : "borrows"
+                            }`}
+                            color="primary"
+                            size="small"
+                            sx={{ ml: "auto" }}
+                          />
+                        </div>
+                        <LinearProgress
+                          variant="determinate"
+                          value={
+                            (entry.count /
+                              stats.borrowsByCategory[0].count) *
+                            100
+                          }
+                          sx={{
+                            height: 6,
+                            borderRadius: 3,
+                            mt: 1,
+                          }}
+                        />
+                      </Box>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </div>
         </>
       )}
