@@ -13,7 +13,10 @@ borrow books, and track borrowed books.
   books) and "Most borrowed" (the 8 most borrowed, with a "Borrowed N
   times" caption) — visible to signed-out visitors too; each shelf's
   "View all books" button opens the All Books list (New arrivals
-  pre-sorted newest first via `?sort=newest`)
+  pre-sorted newest first via `?sort=newest`). Browsing the catalogue
+  (All Books, category pages, book details) needs no account;
+  borrowing, wishlisting and reading ask for sign-in first and return
+  to the book afterwards
 - Search books by title, author, or category — on the All Books page and from
   the home page hero search box; the All Books list is paginated (12 books
   per page) with a "Showing X–Y of Z books" count, and can be sorted by

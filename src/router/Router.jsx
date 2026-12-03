@@ -43,12 +43,10 @@ const router = createBrowserRouter([
       },
 
       {
+        // The catalogue is browsable without an account (the home page
+        // shelves link here); borrowing still needs sign-in.
         path: "all-book",
-        element: (
-          <PrivateRoute>
-            <AllBooks></AllBooks>
-          </PrivateRoute>
-        ),
+        element: <AllBooks></AllBooks>,
       },
       {
         path: "borrowed-book",
@@ -68,19 +66,11 @@ const router = createBrowserRouter([
       },
       {
         path: "books-category/:category",
-        element: (
-          <PrivateRoute>
-            <BooksAllCategory></BooksAllCategory>
-          </PrivateRoute>
-        ),
+        element: <BooksAllCategory></BooksAllCategory>,
       },
       {
         path: "books-details/:id",
-        element: (
-          <PrivateRoute>
-            <SingleBook></SingleBook>
-          </PrivateRoute>
-        ),
+        element: <SingleBook></SingleBook>,
       },
       {
         path: "books-update/:id",

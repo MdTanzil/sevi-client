@@ -49,13 +49,16 @@ const SingleBook = () => {
   });
 
   // The caller's active borrows — the Borrow button is disabled at the
-  // 3-book limit (the server enforces the limit too).
+  // 3-book limit (the server enforces the limit too). Signed-out
+  // visitors can read the details page, so the member-only queries
+  // below only run when someone is signed in.
   const { data: myBorrows = [] } = useQuery({
     queryKey: ["borrowbooks"],
     queryFn: async () => {
       const res = await axios.get("/borrows");
       return res.data;
     },
+    enabled: !!user,
   });
   const atBorrowLimit = myBorrows.length >= MAX_ACTIVE_BORROWS;
 
@@ -67,6 +70,7 @@ const SingleBook = () => {
       const res = await axios.get("/wishlist");
       return res.data;
     },
+    enabled: !!user,
   });
   const isWishlisted = wishlist.some(
     (entry) => String(entry.bookId) === String(id)
@@ -87,7 +91,19 @@ const SingleBook = () => {
     .filter((entry) => String(entry._id) !== String(id))
     .slice(0, 4);
 
+  // Book details are public, but borrowing, wishlisting and reading
+  // need an account — send visitors to sign in and bring them back to
+  // this book afterwards (the login page navigates to the state path).
+  const requireSignIn = (action) => {
+    toast.error(`Please sign in to ${action}`);
+    navigate("/login", { state: `/books-details/${id}` });
+  };
+
   const handleWishlistToggle = async () => {
+    if (!user) {
+      requireSignIn("use your wishlist");
+      return;
+    }
     if (isWishlistBusy) return;
     setIsWishlistBusy(true);
     try {
@@ -166,6 +182,10 @@ const SingleBook = () => {
     }
   };
   const handleBorrow = async () => {
+    if (!user) {
+      requireSignIn("borrow this book");
+      return;
+    }
     // if borrowBook already exists
 
     const alreadyBorrowInfo = await axios.get("/borrows");
@@ -220,6 +240,10 @@ const SingleBook = () => {
   // adding read  button functionality
 
   const handleReadButton = () => {
+    if (!user) {
+      requireSignIn("read this book");
+      return;
+    }
     const url = `/reading/${_id}`
     navigate(url)
 
