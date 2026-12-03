@@ -35,8 +35,15 @@ const AllBooks = () => {
   const [searchTerm, setSearchTerm] = useState(searchParams.get("search") || "");
   // for display filter purposes
   const [filterActive, setFilterActive] = useState(false);
-  // sort order for the list below ("default" = the server's order)
-  const [sortBy, setSortBy] = useState("default");
+  // sort order for the list below ("default" = the server's order).
+  // A ?sort= link (e.g. the home page's New arrivals shelf) pre-selects
+  // it when the value is a known sort option.
+  const requestedSort = searchParams.get("sort");
+  const [sortBy, setSortBy] = useState(
+    SORT_OPTIONS.some((option) => option.value === requestedSort)
+      ? requestedSort
+      : "default"
+  );
 
   // apply the search query, the available-only filter and the sort
   // together — filter first, then sort, then pagination slices below
