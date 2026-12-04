@@ -31,6 +31,7 @@ import useProfile from "../hooks/useProfile";
 import { canExtendBorrow, getDueStatus } from "../utils/borrowDates";
 import ConfirmDialog from "../components/ConfirmDialog";
 import ExtendBorrowButton from "../components/ExtendBorrowButton";
+import ReadingInsights from "../components/ReadingInsights";
 import toast from "react-hot-toast";
 
 const MAX_ACTIVE_BORROWS = 3;
@@ -335,6 +336,9 @@ const Profile = () => {
           </div>
         </CardContent>
       </Card>
+
+      {/* Personal reading summary from the borrow history */}
+      <ReadingInsights></ReadingInsights>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-4xl mx-auto mt-6">
         {/* Edit profile */}

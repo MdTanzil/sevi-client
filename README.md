@@ -70,7 +70,11 @@ borrow books, and track borrowed books.
 - Public pages: About, Contact, FAQ, Terms of use, Privacy policy, Cookie
   policy, and a forgot-password page (Firebase password reset email)
 - Member profiles with roles (member, librarian, admin): a virtual
-  membership card, editable name/phone/address, password and email change,
+  membership card, a "Your reading at a glance" summary (books
+  borrowed all-time, returns, on-time return percentage, books
+  currently in hand, favourite category and most-read author — from
+  the member's own borrow history), editable name/phone/address,
+  password and email change,
   and an admin page to manage users and their roles — with search,
   pagination, add/edit/delete users, and each user's borrow history
 - Admin/librarian dashboard (`/dashboard`, linked from the navbar instead
