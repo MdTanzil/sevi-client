@@ -17,11 +17,13 @@ borrow books, and track borrowed books.
   (All Books, category pages, book details) needs no account;
   borrowing, wishlisting and reading ask for sign-in first and return
   to the book afterwards
-- Search books by title, author, or category — on the All Books page and from
-  the home page hero search box; the All Books list is paginated (12 books
-  per page) with a "Showing X–Y of Z books" count, and can be sorted by
-  title (A–Z / Z–A), author (A–Z / Z–A), newest first, highest rated, or
-  available first
+- Search books by title, author, category, ISBN or publisher — on the All
+  Books page and from the home page hero search box (ISBNs match with or
+  without hyphens); the All Books page also has a category dropdown filter
+  (the categories that currently have books) next to the search box. The
+  list is paginated (12 books per page) with a "Showing X–Y of Z books"
+  count, and can be sorted by title (A–Z / Z–A), author (A–Z / Z–A),
+  newest first, highest rated, or available first
 - Book details with rating, description, and metadata (ISBN, publisher,
   published year, language, pages), plus a "Similar books" section with up
   to 4 other books from the same category

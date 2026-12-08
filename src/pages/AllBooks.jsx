@@ -44,12 +44,30 @@ const AllBooks = () => {
       ? requestedSort
       : "default"
   );
+  // category filter ("all" = every category). The options are the
+  // categories that actually have books right now, so the dropdown
+  // never offers a filter that can only come back empty.
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const categoryOptions = useMemo(() => {
+    const names = new Set();
+    (Array.isArray(data) ? data : []).forEach((book) => {
+      if (book.category) names.add(book.category);
+    });
+    return [...names].sort((a, b) =>
+      a.localeCompare(b, undefined, { sensitivity: "base" })
+    );
+  }, [data]);
 
-  // apply the search query, the available-only filter and the sort
-  // together — filter first, then sort, then pagination slices below
+  // apply the search query, the category filter, the available-only
+  // filter and the sort together — filter first, then sort, then
+  // pagination slices below
   const displayData = useMemo(
-    () => sortBooks(filterBooks(data, searchTerm, filterActive), sortBy),
-    [data, searchTerm, filterActive, sortBy]
+    () =>
+      sortBooks(
+        filterBooks(data, searchTerm, filterActive, categoryFilter),
+        sortBy
+      ),
+    [data, searchTerm, filterActive, categoryFilter, sortBy]
   );
 
   // Pagination applies AFTER the search/filter/sort, across all matching
@@ -58,7 +76,7 @@ const AllBooks = () => {
   const [page, setPage] = useState(1);
   useEffect(() => {
     setPage(1);
-  }, [searchTerm, filterActive, sortBy]);
+  }, [searchTerm, filterActive, categoryFilter, sortBy]);
   // Coming back from the Add Book page (location.state.addpage) means a
   // new book may exist — refetch once. This must live in an effect: a
   // refetch during render fires again on every re-render.
@@ -107,6 +125,7 @@ const AllBooks = () => {
   const handleClearSearch = () => {
     setSearchTerm("");
     setFilterActive(false);
+    setCategoryFilter("all");
     setSortBy("default");
   };
 
@@ -148,7 +167,7 @@ const AllBooks = () => {
           type="text"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Search by title, author or category"
+          placeholder="Search by title, author, category, ISBN or publisher"
           fullWidth
           sx={{
             maxWidth: "28rem",
@@ -167,6 +186,22 @@ const AllBooks = () => {
             Clear
           </Button>
         )}
+        <FormControl size="small" sx={{ minWidth: "12rem" }}>
+          <InputLabel id="category-filter-label">Category</InputLabel>
+          <Select
+            labelId="category-filter-label"
+            value={categoryFilter}
+            label="Category"
+            onChange={(event) => setCategoryFilter(event.target.value)}
+          >
+            <MenuItem value="all">All categories</MenuItem>
+            {categoryOptions.map((category) => (
+              <MenuItem key={category} value={category}>
+                {category}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
         <FormControl size="small" sx={{ minWidth: "12rem" }}>
           <InputLabel id="sort-by-label">Sort by</InputLabel>
           <Select
@@ -236,7 +271,7 @@ const AllBooks = () => {
                 No books match your search
               </Typography>
               <Typography sx={{ mt: 1 }}>
-                Try a different title, author or category.
+                Try a different title, author, category, ISBN or publisher.
               </Typography>
               <Button
                 variant="contained"
