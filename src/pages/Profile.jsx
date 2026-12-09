@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { PropTypes } from "prop-types";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -31,6 +31,7 @@ import useProfile from "../hooks/useProfile";
 import { canExtendBorrow, getDueStatus } from "../utils/borrowDates";
 import ConfirmDialog from "../components/ConfirmDialog";
 import ExtendBorrowButton from "../components/ExtendBorrowButton";
+import BorrowAgainButton from "../components/BorrowAgainButton";
 import ReadingInsights from "../components/ReadingInsights";
 import toast from "react-hot-toast";
 
@@ -123,6 +124,29 @@ const Profile = () => {
       return res.data;
     },
   });
+
+  // The catalogue, so history rows can tell whether a returned book
+  // can be borrowed again (still listed, in stock). Shares the
+  // ["allBooks"] cache with the All Books page and ReadingInsights.
+  const { data: allBooks = [] } = useQuery({
+    queryKey: ["allBooks"],
+    queryFn: async () => {
+      const res = await axios.get("/books");
+      return res.data;
+    },
+  });
+  const booksById = useMemo(() => {
+    const map = {};
+    (Array.isArray(allBooks) ? allBooks : []).forEach((book) => {
+      map[String(book._id)] = book;
+    });
+    return map;
+  }, [allBooks]);
+  const activeBookIds = useMemo(
+    () => new Set(activeBorrows.map((borrow) => String(borrow.bookId))),
+    [activeBorrows]
+  );
+  const atBorrowLimit = activeBorrows.length >= MAX_ACTIVE_BORROWS;
 
   // The caller's reservations (hold queue), newest first — each entry
   // carries the book's current details and the queue position.
@@ -621,6 +645,19 @@ const Profile = () => {
                           />
                         </Box>
                       )}
+                      {record.status === "returned" &&
+                        booksById[String(record.bookId)] && (
+                          <Box sx={{ mt: 1.5 }}>
+                            <BorrowAgainButton
+                              record={record}
+                              book={booksById[String(record.bookId)]}
+                              isCurrentlyBorrowed={activeBookIds.has(
+                                String(record.bookId)
+                              )}
+                              atBorrowLimit={atBorrowLimit}
+                            />
+                          </Box>
+                        )}
                     </Box>
                   );
                 })}
@@ -678,18 +715,37 @@ const Profile = () => {
                             <DueBadge record={record} />
                           </TableCell>
                           <TableCell>
-                            {record.extended ? (
-                              <Chip
-                                label="Extended once"
-                                color="info"
-                                size="small"
-                              />
-                            ) : (
+                            <Box
+                              sx={{
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: 1,
+                                alignItems: "flex-start",
+                              }}
+                            >
+                              {record.extended && (
+                                <Chip
+                                  label="Extended once"
+                                  color="info"
+                                  size="small"
+                                />
+                              )}
                               <ExtendBorrowButton
                                 record={record}
                                 onExtended={refetchHistory}
                               />
-                            )}
+                              {record.status === "returned" &&
+                                booksById[String(record.bookId)] && (
+                                  <BorrowAgainButton
+                                    record={record}
+                                    book={booksById[String(record.bookId)]}
+                                    isCurrentlyBorrowed={activeBookIds.has(
+                                      String(record.bookId)
+                                    )}
+                                    atBorrowLimit={atBorrowLimit}
+                                  />
+                                )}
+                            </Box>
                           </TableCell>
                         </TableRow>
                       );
