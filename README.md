@@ -67,7 +67,9 @@ borrow books, and track borrowed books.
   ones can be cancelled. Librarians and admins manage every request
   from the dashboard's Book Requests section (mark fulfilled, reject,
   reopen, delete), and get a notification in the bell for each new
-  request — clicking it opens the Book Requests section
+  request — clicking it opens the Book Requests section. When a
+  request is fulfilled or rejected, the member gets a bell
+  notification too — clicking it opens their request list
 - Books can be borrowed for up to 5 days; the profile history and the
   borrowed-books page warn about due-soon (amber) and overdue (red) books
 - Fully responsive design for phones, tablets, and desktops; book cards

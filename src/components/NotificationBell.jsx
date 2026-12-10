@@ -19,10 +19,12 @@ import toast from "react-hot-toast";
 // Bell icon in the navbar: shows the unread notification count and a
 // dropdown with the latest notifications (restock alerts for wishlisted
 // books, reservation alerts when a reserved book is back, due-date
-// reminders for borrowed books, and book-request alerts for librarians
-// and admins). Clicking a notification marks it read and opens what it
-// refers to — the book's details page, or the dashboard's Book Requests
-// section for a book-request alert.
+// reminders for borrowed books, book-request alerts for librarians
+// and admins, and decision alerts telling a member their book request
+// was fulfilled or not accepted). Clicking a notification marks it
+// read and opens what it refers to — the book's details page, the
+// dashboard's Book Requests section for a book-request alert, or the
+// member's request list for a decision alert.
 const NotificationBell = () => {
   const axios = useAxios();
   const { user } = useAuth();
@@ -68,9 +70,14 @@ const NotificationBell = () => {
     }
     // Close the menu before navigating. A book-request alert has no
     // book to open — it goes to the dashboard's Book Requests section.
+    // A decision alert goes to the member's own request list.
     handleMenuClose();
     if (notification.type === "book-request") {
       navigate("/dashboard?section=requests");
+      return;
+    }
+    if (notification.type === "book-request-decision") {
+      navigate("/request-book");
       return;
     }
     navigate(`/books-details/${notification.bookId}`);
