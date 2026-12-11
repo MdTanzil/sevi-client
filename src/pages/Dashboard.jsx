@@ -39,6 +39,7 @@ import LendBookDialog from "../components/LendBookDialog";
 import EditReturnDateDialog from "../components/EditReturnDateDialog";
 import { filterBooks } from "../utils/searchBooks";
 import { getDueStatus } from "../utils/borrowDates";
+import { BORROW_STATUS_OPTIONS, filterBorrows } from "../utils/filterBorrows";
 
 // Rows per page in the dashboard tables (books, categories, borrows).
 const PAGE_SIZE = 10;
@@ -111,6 +112,9 @@ const Dashboard = () => {
   const [categorySearch, setCategorySearch] = useState("");
   const [categoriesPage, setCategoriesPage] = useState(1);
   const [borrowsPage, setBorrowsPage] = useState(1);
+  // Active borrows: search text + due-status filter.
+  const [borrowSearch, setBorrowSearch] = useState("");
+  const [borrowStatusFilter, setBorrowStatusFilter] = useState("all");
   // Book requests: status filter + pagination + the request awaiting
   // deletion in the confirm dialog.
   const [requestsFilter, setRequestsFilter] = useState("all");
@@ -260,7 +264,14 @@ const Dashboard = () => {
     };
   };
   const booksPaging = paginate(displayBooks, booksPage);
-  const borrowsPaging = paginate(borrows, borrowsPage);
+  // Active borrows, filtered by the search box and status dropdown,
+  // then paginated. (The per-borrower summary cards above the list
+  // always cover every active borrow.)
+  const displayBorrows = useMemo(
+    () => filterBorrows(borrows, borrowSearch, borrowStatusFilter),
+    [borrows, borrowSearch, borrowStatusFilter]
+  );
+  const borrowsPaging = paginate(displayBorrows, borrowsPage);
 
   // Categories, filtered by the search box, then paginated.
   const displayCategories = useMemo(() => {
@@ -1206,10 +1217,58 @@ const Dashboard = () => {
               ))}
             </div>
           )}
+          {/* Search + due-status filter for the active borrows list. */}
           {borrows.length > 0 && (
+            <Box className="flex flex-wrap items-center mt-4 gap-2">
+              <TextField
+                type="text"
+                size="small"
+                value={borrowSearch}
+                onChange={(e) => {
+                  setBorrowSearch(e.target.value);
+                  setBorrowsPage(1);
+                }}
+                placeholder="Search by book, author or borrower"
+                sx={{ flexGrow: 1, maxWidth: "28rem" }}
+              />
+              {borrowSearch && (
+                <Button
+                  variant="outlined"
+                  size="small"
+                  onClick={() => {
+                    setBorrowSearch("");
+                    setBorrowsPage(1);
+                  }}
+                >
+                  Clear
+                </Button>
+              )}
+              <FormControl size="small" sx={{ minWidth: "12rem" }}>
+                <InputLabel id="borrow-status-label">Status</InputLabel>
+                <Select
+                  labelId="borrow-status-label"
+                  value={borrowStatusFilter}
+                  label="Status"
+                  onChange={(event) => {
+                    setBorrowStatusFilter(event.target.value);
+                    setBorrowsPage(1);
+                  }}
+                >
+                  {BORROW_STATUS_OPTIONS.map((option) => (
+                    <MenuItem key={option.value} value={option.value}>
+                      {option.label}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Box>
+          )}
+          {displayBorrows.length > 0 && (
             <p className="mt-4 poppins">
               Showing {borrowsPaging.rangeStart}–{borrowsPaging.rangeEnd} of{" "}
-              {borrows.length} active borrows
+              {displayBorrows.length} active borrows
+              {displayBorrows.length !== borrows.length &&
+                ` (${borrows.length} total)`}
             </p>
           )}
       <Card elevation={4} className="mt-4 mb-6">
@@ -1223,6 +1282,27 @@ const Dashboard = () => {
             <p className="text-center my-8 opacity-70">
               No books are currently borrowed.
             </p>
+          ) : displayBorrows.length === 0 ? (
+            <Box className="text-center my-8">
+              <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                No active borrows match your search
+              </Typography>
+              <Typography sx={{ mt: 1 }}>
+                Try a different book, author, borrower or status.
+              </Typography>
+              <Button
+                variant="contained"
+                size="small"
+                sx={{ mt: 2 }}
+                onClick={() => {
+                  setBorrowSearch("");
+                  setBorrowStatusFilter("all");
+                  setBorrowsPage(1);
+                }}
+              >
+                Clear filters
+              </Button>
+            </Box>
           ) : (
             <>
               {/* Mobile: stacked cards (a 6-column table does not fit). */}

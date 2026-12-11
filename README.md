@@ -93,7 +93,9 @@ borrow books, and track borrowed books.
   edit/add books, and delete with confirmation — blocked while a book is
   borrowed), Borrowed Books (per-user tracking — who is holding how many
   books and their earliest due date — plus all active borrows across
-  users with overdue highlighting; librarians can lend a book on a user's
+  users with overdue highlighting, searchable by book, author or
+  borrower and filterable by due status (overdue / due soon / on
+  time); librarians can lend a book on a user's
   behalf, change a return date up to 30 days out, and mark borrows
   returned), Categories (a searchable, paginated table of thumbnails,
   names, and book counts, with add/edit/delete — renaming a category
@@ -166,7 +168,7 @@ src/
 ├── router/       # Router.jsx, PrivateRoute.jsx
 ├── layouts/      # MainLayout
 ├── config/       # Firebase config
-└── utils/        # searchBooks.js (book search filter), sortBooks.js (All Books sorting), borrowDates.js (due-date helpers)
+└── utils/        # searchBooks.js (book search filter), sortBooks.js (All Books sorting), filterBorrows.js (dashboard borrows search/status filter), borrowDates.js (due-date helpers)
 ```
 
 ## Deployment
