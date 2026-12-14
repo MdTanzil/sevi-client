@@ -90,12 +90,12 @@ borrow books, and track borrowed books.
   demand insights: the most borrowed books and borrows per category,
   with bars; titles link to the book, categories to their book list),
   Books (a searchable, paginated book list with read-only stock, links to
-  edit/add books, and delete with confirmation — blocked while a book is
-  borrowed), Borrowed Books (per-user tracking — who is holding how many
+  edit/add books, delete with confirmation — blocked while a book is
+  borrowed — and CSV export of the current search view), Borrowed Books (per-user tracking — who is holding how many
   books and their earliest due date — plus all active borrows across
   users with overdue highlighting, searchable by book, author or
-  borrower and filterable by due status (overdue / due soon / on
-  time); librarians can lend a book on a user's
+  borrower, filterable by due status (overdue / due soon / on
+  time), and exportable to CSV as filtered; librarians can lend a book on a user's
   behalf, change a return date up to 30 days out, and mark borrows
   returned), Categories (a searchable, paginated table of thumbnails,
   names, and book counts, with add/edit/delete — renaming a category
@@ -168,7 +168,7 @@ src/
 ├── router/       # Router.jsx, PrivateRoute.jsx
 ├── layouts/      # MainLayout
 ├── config/       # Firebase config
-└── utils/        # searchBooks.js (book search filter), sortBooks.js (All Books sorting), filterBorrows.js (dashboard borrows search/status filter), borrowDates.js (due-date helpers)
+└── utils/        # searchBooks.js (book search filter), sortBooks.js (All Books sorting), filterBorrows.js (dashboard borrows search/status filter), exportCsv.js (dashboard CSV export), borrowDates.js (due-date helpers)
 ```
 
 ## Deployment

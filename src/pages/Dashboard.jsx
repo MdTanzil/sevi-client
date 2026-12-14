@@ -28,6 +28,7 @@ import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import CheckIcon from "@mui/icons-material/Check";
 import CloseIcon from "@mui/icons-material/Close";
+import DownloadIcon from "@mui/icons-material/Download";
 import useAxios from "../hooks/useAxios";
 import useProfile from "../hooks/useProfile";
 import toast from "react-hot-toast";
@@ -38,8 +39,13 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import LendBookDialog from "../components/LendBookDialog";
 import EditReturnDateDialog from "../components/EditReturnDateDialog";
 import { filterBooks } from "../utils/searchBooks";
-import { getDueStatus } from "../utils/borrowDates";
+import { getDueStatus, toDateOnly } from "../utils/borrowDates";
 import { BORROW_STATUS_OPTIONS, filterBorrows } from "../utils/filterBorrows";
+import {
+  booksToCsvRows,
+  borrowsToCsvRows,
+  downloadCsv,
+} from "../utils/exportCsv";
 
 // Rows per page in the dashboard tables (books, categories, borrows).
 const PAGE_SIZE = 10;
@@ -272,6 +278,31 @@ const Dashboard = () => {
     [borrows, borrowSearch, borrowStatusFilter]
   );
   const borrowsPaging = paginate(displayBorrows, borrowsPage);
+
+  // CSV export of the current view: the books/borrows the search and
+  // filters are showing, downloaded as a dated .csv file.
+  const handleExportBooks = () => {
+    downloadCsv(
+      `sevi-books-${toDateOnly(new Date())}.csv`,
+      booksToCsvRows(displayBooks)
+    );
+    toast.success(
+      `Exported ${displayBooks.length} ${
+        displayBooks.length === 1 ? "book" : "books"
+      } to CSV`
+    );
+  };
+  const handleExportBorrows = () => {
+    downloadCsv(
+      `sevi-active-borrows-${toDateOnly(new Date())}.csv`,
+      borrowsToCsvRows(displayBorrows)
+    );
+    toast.success(
+      `Exported ${displayBorrows.length} active ${
+        displayBorrows.length === 1 ? "borrow" : "borrows"
+      } to CSV`
+    );
+  };
 
   // Categories, filtered by the search box, then paginated.
   const displayCategories = useMemo(() => {
@@ -766,6 +797,16 @@ const Dashboard = () => {
             Clear
           </Button>
         )}
+        <Button
+          variant="outlined"
+          size="small"
+          startIcon={<DownloadIcon />}
+          onClick={handleExportBooks}
+          disabled={displayBooks.length === 0}
+          sx={{ ml: "auto" }}
+        >
+          Export CSV
+        </Button>
       </div>
       {books.length > 0 && (
         <p className="mt-3 poppins">
@@ -1261,6 +1302,16 @@ const Dashboard = () => {
                   ))}
                 </Select>
               </FormControl>
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<DownloadIcon />}
+                onClick={handleExportBorrows}
+                disabled={displayBorrows.length === 0}
+                sx={{ ml: "auto" }}
+              >
+                Export CSV
+              </Button>
             </Box>
           )}
           {displayBorrows.length > 0 && (
