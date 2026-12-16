@@ -80,7 +80,9 @@ borrow books, and track borrowed books.
   membership card, a "Your reading at a glance" summary (books
   borrowed all-time, returns, on-time return percentage, books
   currently in hand, favourite category and most-read author — from
-  the member's own borrow history), editable name/phone/address,
+  the member's own borrow history), a yearly reading goal with a
+  progress bar from books returned that year (saved on the profile,
+  editable/removable), editable name/phone/address,
   password and email change,
   and an admin page to manage users and their roles — with search,
   pagination, add/edit/delete users, and each user's borrow history

@@ -33,6 +33,7 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import ExtendBorrowButton from "../components/ExtendBorrowButton";
 import BorrowAgainButton from "../components/BorrowAgainButton";
 import ReadingInsights from "../components/ReadingInsights";
+import ReadingGoal from "../components/ReadingGoal";
 import toast from "react-hot-toast";
 
 const MAX_ACTIVE_BORROWS = 3;
@@ -363,6 +364,9 @@ const Profile = () => {
 
       {/* Personal reading summary from the borrow history */}
       <ReadingInsights></ReadingInsights>
+
+      {/* Yearly reading goal with progress from returned books */}
+      <ReadingGoal></ReadingGoal>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-4xl mx-auto mt-6">
         {/* Edit profile */}
