@@ -8,7 +8,7 @@ borrow books, and track borrowed books.
 
 ## Features
 
-- Browse books by category (12 categories on the home page)
+- Browse books by category (13 categories on the home page)
 - Home page book shelves under the hero: "New arrivals" (the 8 newest
   books) and "Most borrowed" (the 8 most borrowed, with a "Borrowed N
   times" caption) — visible to signed-out visitors too; each shelf's
