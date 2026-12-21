@@ -15,6 +15,21 @@ const Wishlist = () => {
     },
   });
 
+  // Active borrows drive each card's Borrow button state: a book the
+  // member already holds shows "Currently borrowed", and at the
+  // 3-book limit the button is disabled.
+  const { data: activeBorrows = [] } = useQuery({
+    queryKey: ["borrowbooks"],
+    queryFn: async () => {
+      const res = await axios.get("/borrows");
+      return res.data;
+    },
+  });
+  const activeBookIds = new Set(
+    activeBorrows.map((record) => String(record.bookId))
+  );
+  const atBorrowLimit = activeBorrows.length >= 3;
+
   if (isLoading) {
     return (
       <div className="flex justify-center my-48">
@@ -77,6 +92,8 @@ const Wishlist = () => {
             key={entry._id}
             entry={entry}
             refetch={refetch}
+            isCurrentlyBorrowed={activeBookIds.has(String(entry.bookId))}
+            atBorrowLimit={atBorrowLimit}
           ></WishlistCard>
         ))}
       </div>

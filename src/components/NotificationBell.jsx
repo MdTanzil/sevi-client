@@ -12,6 +12,7 @@ import {
   Typography,
 } from "@mui/material";
 import NotificationsIcon from "@mui/icons-material/Notifications";
+import CloseIcon from "@mui/icons-material/Close";
 import useAuth from "../hooks/useAuth";
 import useAxios from "../hooks/useAxios";
 import toast from "react-hot-toast";
@@ -24,7 +25,8 @@ import toast from "react-hot-toast";
 // was fulfilled or not accepted). Clicking a notification marks it
 // read and opens what it refers to — the book's details page, the
 // dashboard's Book Requests section for a book-request alert, or the
-// member's request list for a decision alert.
+// member's request list for a decision alert. Each notification can
+// be deleted with its × button, and read ones can be cleared in bulk.
 const NotificationBell = () => {
   const axios = useAxios();
   const { user } = useAuth();
@@ -47,6 +49,7 @@ const NotificationBell = () => {
   const unreadCount = notifications.filter(
     (notification) => !notification.read
   ).length;
+  const readCount = notifications.length - unreadCount;
 
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: ["notifications"] });
@@ -89,6 +92,40 @@ const NotificationBell = () => {
       refresh();
     } catch (error) {
       toast.error("Could not mark notifications as read.");
+    }
+  };
+
+  // Delete one notification without opening it. The row disappears
+  // immediately (optimistic); a failed delete puts it back via refetch.
+  const handleDelete = async (event, notification) => {
+    event.stopPropagation();
+    queryClient.setQueryData(["notifications"], (old) =>
+      (old || []).filter((item) => item._id !== notification._id)
+    );
+    try {
+      await axios.delete(`/notifications/${notification._id}`);
+    } catch (error) {
+      toast.error("Could not delete the notification.");
+      refresh();
+    }
+  };
+
+  // Clear every read notification at once; unread ones stay.
+  const handleClearRead = async () => {
+    const cleared = readCount;
+    queryClient.setQueryData(["notifications"], (old) =>
+      (old || []).filter((item) => !item.read)
+    );
+    try {
+      await axios.delete("/notifications/read");
+      toast.success(
+        `Cleared ${cleared} read ${
+          cleared === 1 ? "notification" : "notifications"
+        }`
+      );
+    } catch (error) {
+      toast.error("Could not clear read notifications.");
+      refresh();
     }
   };
 
@@ -141,11 +178,18 @@ const NotificationBell = () => {
           <Typography variant="subtitle1" fontWeight={600}>
             Notifications
           </Typography>
-          {unreadCount > 0 && (
-            <Button size="small" onClick={handleMarkAllRead}>
-              Mark all read
-            </Button>
-          )}
+          <Box sx={{ display: "flex", gap: 0.5 }}>
+            {unreadCount > 0 && (
+              <Button size="small" onClick={handleMarkAllRead}>
+                Mark all read
+              </Button>
+            )}
+            {readCount > 0 && (
+              <Button size="small" onClick={handleClearRead}>
+                Clear read
+              </Button>
+            )}
+          </Box>
         </Box>
         {notifications.length === 0 ? (
           <Typography variant="body2" color="text.secondary" sx={{ px: 1, py: 1 }}>
@@ -165,7 +209,13 @@ const NotificationBell = () => {
               }}
             >
               <Box
-                sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}
+                sx={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 0.5,
+                  flex: 1,
+                  minWidth: 0,
+                }}
               >
                 <Typography variant="body2">{notification.message}</Typography>
                 <Typography variant="caption" color="text.secondary">
@@ -173,13 +223,16 @@ const NotificationBell = () => {
                 </Typography>
               </Box>
               {!notification.read && (
-                <Chip
-                  label="New"
-                  color="secondary"
-                  size="small"
-                  sx={{ ml: "auto" }}
-                />
+                <Chip label="New" color="secondary" size="small" />
               )}
+              <IconButton
+                size="small"
+                aria-label="Delete notification"
+                onClick={(event) => handleDelete(event, notification)}
+                sx={{ ml: 0.5, alignSelf: "flex-start" }}
+              >
+                <CloseIcon fontSize="small" />
+              </IconButton>
             </MenuItem>
           ))
         )}

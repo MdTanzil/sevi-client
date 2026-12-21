@@ -43,9 +43,12 @@ borrow books, and track borrowed books.
   "Out of stock" instead)
 - Wishlist: save books to a personal wishlist from the book details page
   (including out-of-stock books, whose Borrow button is disabled) and view
-  them on the Wishlist page; when a wishlisted book is restocked, an
+  them on the Wishlist page, where in-stock books can be borrowed
+  directly from the card (a book already held shows "Currently
+  borrowed", and the button disables at the 3-book limit); when a
+  wishlisted book is restocked, an
   in-app notification appears on the bell icon in the navbar (unread count,
-  mark one/all read, click to open the book)
+  mark one/all read, delete one or clear all read, click to open the book)
 - Reviews: signed-in members leave one star rating (1–5) plus an optional
   short review per book from the book details page, and edit or delete
   their own review; the page shows the average member rating and the

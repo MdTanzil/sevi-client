@@ -15,8 +15,9 @@ import {
 import useAxios from "../hooks/useAxios";
 import toast from "react-hot-toast";
 import SafeImage from "./SafeImage";
+import WishlistBorrowButton from "./WishlistBorrowButton";
 
-const WishlistCard = ({ entry, refetch }) => {
+const WishlistCard = ({ entry, refetch, isCurrentlyBorrowed, atBorrowLimit }) => {
   const axios = useAxios();
   const [isRemoving, setIsRemoving] = useState(false);
 
@@ -88,7 +89,12 @@ const WishlistCard = ({ entry, refetch }) => {
         </Typography>
       </CardContent>
 
-      <CardActions sx={{ justifyContent: "center" }}>
+      <CardActions sx={{ justifyContent: "center", flexWrap: "wrap" }}>
+        <WishlistBorrowButton
+          book={book}
+          isCurrentlyBorrowed={isCurrentlyBorrowed}
+          atBorrowLimit={atBorrowLimit}
+        />
         <Button
           component={Link}
           to={`/books-details/${_id}`}
@@ -117,6 +123,8 @@ const WishlistCard = ({ entry, refetch }) => {
 WishlistCard.propTypes = {
   entry: PropTypes.object,
   refetch: PropTypes.func,
+  isCurrentlyBorrowed: PropTypes.bool,
+  atBorrowLimit: PropTypes.bool,
 };
 
 export default WishlistCard;
