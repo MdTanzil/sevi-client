@@ -1,5 +1,7 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { PropTypes } from "prop-types";
+import { Link } from "react-router-dom";
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
@@ -7,6 +9,8 @@ import CircularProgress from "@mui/material/CircularProgress";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import SafeImage from "./SafeImage";
+import ConfirmDialog from "./ConfirmDialog";
+import findDuplicateBook from "../utils/findDuplicateBook";
 
 const currentYear = new Date().getFullYear();
 
@@ -34,19 +38,42 @@ const commonLanguages = [
  * pages stay visually identical. The five metadata fields (ISBN,
  * publisher, published year, language, pages) are optional; empty ones
  * are left out of the submitted book object.
+ *
+ * When existingBooks is passed (the Add Book page), the form warns
+ * live if the ISBN or the title + author already exists in the
+ * catalogue, and asks for confirmation before submitting a likely
+ * duplicate — adding it anyway stays possible.
  */
 const BookForm = ({
   initialBook = {},
   categories = [],
+  existingBooks = [],
+  excludeBookId,
   isSubmitting = false,
   submitLabel = "Save Book",
   submittingLabel = "Saving...",
   onSubmit,
 }) => {
   // ISBN and cover URL are controlled so the ISBN can auto-fill the
-  // cover. The rest of the form stays uncontrolled, as before.
+  // cover. Name and author are controlled so the duplicate warning
+  // can react while typing. The rest of the form stays uncontrolled,
+  // as before.
+  const [bookName, setBookName] = useState(initialBook.name || "");
+  const [authorName, setAuthorName] = useState(initialBook.author || "");
   const [isbn, setIsbn] = useState(initialBook.isbn || "");
   const [imageUrl, setImageUrl] = useState(initialBook.imageUrl || "");
+  // Book waiting on the duplicate confirmation dialog.
+  const [pendingBook, setPendingBook] = useState(null);
+
+  const duplicate = useMemo(
+    () =>
+      findDuplicateBook(
+        existingBooks,
+        { name: bookName, author: authorName, isbn },
+        excludeBookId
+      ),
+    [existingBooks, bookName, authorName, isbn, excludeBookId]
+  );
   // Refs mirror the cover URL and whether it was auto-filled, so the
   // autofill guard sees the latest value even between keystrokes.
   const imageUrlRef = useRef(initialBook.imageUrl || "");
@@ -116,7 +143,20 @@ const BookForm = ({
     const pages = form.bookPages.value;
     if (pages !== "") book.pages = Number(pages);
 
+    // A likely duplicate needs one explicit confirmation — the
+    // warning above the submit button already showed the existing
+    // entry, so this only guards against adding it by accident.
+    if (duplicate) {
+      setPendingBook(book);
+      return;
+    }
     onSubmit(book);
+  };
+
+  const handleConfirmDuplicate = () => {
+    const book = pendingBook;
+    setPendingBook(null);
+    if (book) onSubmit(book);
   };
 
   return (
@@ -151,7 +191,8 @@ const BookForm = ({
               type="text"
               label="Book Name"
               placeholder="Book Name"
-              defaultValue={initialBook.name || ""}
+              value={bookName}
+              onChange={(e) => setBookName(e.target.value)}
               name="bookName"
               required
               fullWidth
@@ -162,7 +203,8 @@ const BookForm = ({
               label="Author Name"
               name="authorName"
               placeholder="Author Name"
-              defaultValue={initialBook.author || ""}
+              value={authorName}
+              onChange={(e) => setAuthorName(e.target.value)}
               required
               fullWidth
               InputLabelProps={{ shrink: true }}
@@ -361,6 +403,28 @@ const BookForm = ({
           />
         </section>
 
+        {duplicate && (
+          <Alert severity="warning">
+            This book may already be in the library —{" "}
+            {duplicate.matchedBy === "isbn"
+              ? "the ISBN matches"
+              : "the title and author match"}{" "}
+            <strong>
+              {duplicate.book.name}
+            </strong>{" "}
+            by {duplicate.book.author} (
+            {Number(duplicate.book.quantity) || 0} in stock). Adding it
+            again creates a separate entry and splits the stock.{" "}
+            <Link to={`/books-details/${duplicate.book._id}`}>
+              View details
+            </Link>{" "}
+            ·{" "}
+            <Link to={`/books-update/${duplicate.book._id}`}>
+              Edit existing book
+            </Link>
+          </Alert>
+        )}
+
         <Button
           type="submit"
           variant="contained"
@@ -375,6 +439,21 @@ const BookForm = ({
           {isSubmitting ? submittingLabel : submitLabel}
         </Button>
       </Box>
+      <ConfirmDialog
+        open={Boolean(pendingBook)}
+        onClose={() => setPendingBook(null)}
+        onConfirm={handleConfirmDuplicate}
+        title="Add a possible duplicate?"
+        message={
+          duplicate
+            ? `"${duplicate.book.name}" by ${duplicate.book.author} is already in the library with ${
+                Number(duplicate.book.quantity) || 0
+              } in stock. Add this as a separate entry anyway?`
+            : ""
+        }
+        confirmLabel="Add anyway"
+        confirmColor="warning"
+      />
     </Card>
   );
 };
@@ -382,6 +461,8 @@ const BookForm = ({
 BookForm.propTypes = {
   initialBook: PropTypes.object,
   categories: PropTypes.array,
+  existingBooks: PropTypes.array,
+  excludeBookId: PropTypes.string,
   isSubmitting: PropTypes.bool,
   submitLabel: PropTypes.string,
   submittingLabel: PropTypes.string,

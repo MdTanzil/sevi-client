@@ -30,7 +30,10 @@ borrow books, and track borrowed books.
 - Add and update books through a shared form (sections: Basic Information,
   Publication Details, Cover & Stock, Description) — librarians and admins
   only. Typing an ISBN auto-fills the cover image from Open Library when
-  the image field is empty, and the form shows a cover preview
+  the image field is empty, and the form shows a cover preview. The Add
+  Book form warns live when the ISBN or the title + author already exists
+  in the catalogue (existing entry, stock, details/edit links) and asks
+  for confirmation before adding a likely duplicate
 - Dark mode: a sun/moon toggle in the navbar switches the whole app
   between light and dark themes; the choice is saved in the browser
   (localStorage)

@@ -24,6 +24,15 @@ const AddBook = () => {
     },
   });
 
+  // The catalogue powers the form's duplicate-book warning.
+  const { data: existingBooks = [] } = useQuery({
+    queryKey: ["allBooks"],
+    queryFn: async () => {
+      const response = await axios.get("/books");
+      return response.data;
+    },
+  });
+
   const handleAddBook = (book) => {
     setIsSubmitting(true);
     axios
@@ -94,6 +103,7 @@ const AddBook = () => {
       <div className="mt-6">
         <BookForm
           categories={categories}
+          existingBooks={existingBooks}
           isSubmitting={isSubmitting}
           submitLabel="Add Book"
           submittingLabel="Adding..."
