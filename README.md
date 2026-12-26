@@ -23,7 +23,9 @@ borrow books, and track borrowed books.
   (the categories that currently have books) next to the search box. The
   list is paginated (12 books per page) with a "Showing X–Y of Z books"
   count, and can be sorted by title (A–Z / Z–A), author (A–Z / Z–A),
-  newest first, highest rated, or available first
+  newest first, highest rated, or available first. Category pages carry
+  the same search box, available-only Filter toggle, sort dropdown,
+  result count and no-results state (without the category dropdown)
 - Book details with rating, description, and metadata (ISBN, publisher,
   published year, language, pages), plus a "Similar books" section with up
   to 4 other books from the same category
