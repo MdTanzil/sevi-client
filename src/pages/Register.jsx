@@ -4,6 +4,7 @@ import { FcGoogle } from "react-icons/fc";
 import toast from "react-hot-toast";
 import useAuth from "../hooks/useAuth";
 import useAxios from "../hooks/useAxios";
+import { postSessionToken } from "../utils/sessionToken";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
@@ -29,26 +30,26 @@ const Register = () => {
     const photo = form.photo.value || "";
     const password = form.password.value || "";
 
-    //Password Requarment check
+    // Password requirement checks
 
     if (!/^.{6,20}$/.test(password)) {
-      toast.error("Password should be contain 6 characters ");
+      toast.error("Password must be 6 to 20 characters long");
 
       return;
     } else if (!/^.*[A-Z].*/.test(password)) {
-      toast.error("Password should have a capital letter ");
+      toast.error("Password must include a capital letter");
       return;
     } else if (!/^.*[^A-Za-z0-9].*/.test(password)) {
-      toast.error("Password should have a special character ");
+      toast.error("Password must include a special character");
       return;
     }
     setIsSubmitting(true);
     register(email, password)
-      .then(() => {
+      .then((userCredential) => {
         // Signed up — obtain the server JWT cookie right away, like Login
         // does, so the new user is logged in immediately instead of
         // hitting 401s on protected pages.
-        axios.post("/jwt", { email: email }).then(() => {});
+        postSessionToken(axios, userCredential.user).catch(() => {});
         event.target.reset();
         toast.success("Registrations Successful !");
         if (name && photo) {
@@ -75,7 +76,7 @@ const Register = () => {
     setIsSubmitting(true);
     signUpWithGoogle()
       .then((res) => {
-        axios.post("/jwt", { email: res.user.email }).then(() => {});
+        postSessionToken(axios, res.user).catch(() => {});
         toast.success("Login successful");
         navigate(location?.state ? location.state : "/");
       })

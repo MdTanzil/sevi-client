@@ -19,7 +19,7 @@ const Reading = () => {
     isError,
     refetch,
   } = useQuery({
-    queryKey: ["book"],
+    queryKey: ["book", id],
     queryFn: books,
   });
 

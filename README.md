@@ -18,7 +18,9 @@ borrow books, and track borrowed books.
   pre-sorted newest first via `?sort=newest`). Browsing the catalogue
   (All Books, category pages, book details) needs no account;
   borrowing, wishlisting and reading ask for sign-in first and return
-  to the book afterwards
+  to the book afterwards. Inside in-app browsers (Facebook, Instagram…)
+  a banner asks visitors to open Sevi in their real browser, where the
+  session cookie works
 - Search books by title, author, category, ISBN or publisher — on the All
   Books page and from the home page hero search box (ISBNs match with or
   without hyphens); the All Books page also has a category dropdown filter

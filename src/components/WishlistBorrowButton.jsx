@@ -50,7 +50,6 @@ const WishlistBorrowButton = ({ book, isCurrentlyBorrowed, atBorrowLimit }) => {
     // a failed borrow (e.g. the 3-book limit) must not touch the stock.
     try {
       await axios.post("/borrow", borrowBook);
-      await axios.patch(`/books-quantity-decrease/${book._id}`);
       toast.success(
         `Borrowed successfully — please return before ${retunDate}`
       );

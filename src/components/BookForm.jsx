@@ -184,17 +184,16 @@ const BookForm = ({
       shortDescription: form.bookShortDescription.value || "",
     };
 
-    // Optional metadata: only send fields that have a value.
-    const isbn = form.bookIsbn.value.trim();
-    if (isbn) book.isbn = isbn;
-    const publisher = form.bookPublisher.value.trim();
-    if (publisher) book.publisher = publisher;
-    const publishedYear = form.bookPublishedYear.value;
-    if (publishedYear !== "") book.publishedYear = Number(publishedYear);
-    const language = form.bookLanguage.value.trim();
-    if (language) book.language = language;
-    const pages = form.bookPages.value;
-    if (pages !== "") book.pages = Number(pages);
+    // Optional metadata is always sent (empty when cleared) so the
+    // server can $unset fields the user removed while editing.
+    book.isbn = form.bookIsbn.value.trim();
+    book.publisher = form.bookPublisher.value.trim();
+    book.publishedYear =
+      form.bookPublishedYear.value === ""
+        ? ""
+        : Number(form.bookPublishedYear.value);
+    book.language = form.bookLanguage.value.trim();
+    book.pages = form.bookPages.value === "" ? "" : Number(form.bookPages.value);
 
     // A likely duplicate needs one explicit confirmation — the
     // warning above the submit button already showed the existing

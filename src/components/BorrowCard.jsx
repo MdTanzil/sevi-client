@@ -27,7 +27,6 @@ const BorrowCard = ({ data, refetch }) => {
     bookName,
     bookImage,
     bookCategorie,
-    bookId,
     retunDate,
     borrowedDate,
     author,
@@ -45,8 +44,8 @@ const BorrowCard = ({ data, refetch }) => {
       // Return first (marks the borrow as returned, keeping the history),
       // and only then restore the stock — a failed return must not change
       // the quantity.
+      // The server restocks inside the return request itself.
       await axios.patch(`/borrows/${_id}/return`);
-      await axios.patch(`/books-quantity-increase/${bookId}`);
       toast.success("Book returned successfully");
       refetch();
     } catch (error) {

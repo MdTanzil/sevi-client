@@ -40,6 +40,7 @@ const SingleBook = () => {
     data: book,
     isLoading,
     isError,
+    error,
     refetch,
   } = useQuery({
     // Keyed on the book id: without it, navigating from one book to
@@ -140,11 +141,17 @@ const SingleBook = () => {
   }
 
   if (isError || !book) {
+    const notFound = error?.response?.status === 404;
     return (
       <Box className="my-48 text-center">
         <Typography variant="h5" sx={{ fontWeight: 700 }}>
-          Could not load this book
+          {notFound ? "Book not found" : "Could not load this book"}
         </Typography>
+        {notFound && (
+          <Typography sx={{ mt: 1 }}>
+            This book may have been removed from the library.
+          </Typography>
+        )}
         <Button
           variant="contained"
           size="small"
@@ -221,11 +228,9 @@ const SingleBook = () => {
       rating: rating || 0,
     };
 
-    // Only decrease the quantity after the borrow actually succeeded —
-    // a failed borrow (e.g. the 3-book limit) must not touch the stock.
+    // The server decrements stock inside the borrow request itself.
     try {
       await axios.post("/borrow", borrowBook);
-      await axios.patch(`/books-quantity-decrease/${_id}`);
       toast.success(
         `Borrowed successfully — please return before ${retunDate}`
       );

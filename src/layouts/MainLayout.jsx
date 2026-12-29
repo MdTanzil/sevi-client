@@ -2,6 +2,7 @@ import { Outlet } from "react-router-dom";
 import { Box } from "@mui/material";
 import NavBar from "../components/NavBar";
 import Footer from "../components/Footer";
+import InAppBrowserBanner from "../components/InAppBrowserBanner";
 
 const MainLayout = () => {
     return (
@@ -13,6 +14,7 @@ const MainLayout = () => {
         sx={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}
       >
         <NavBar></NavBar>
+        <InAppBrowserBanner></InAppBrowserBanner>
         <Box
           component="div"
           className="container mx-auto px-4 sm:px-6"

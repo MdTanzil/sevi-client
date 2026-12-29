@@ -4,6 +4,7 @@ import { FcGoogle } from "react-icons/fc";
 import useAuth from "../hooks/useAuth";
 import toast from "react-hot-toast";
 import useAxios from "../hooks/useAxios";
+import { postSessionToken } from "../utils/sessionToken";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
@@ -50,7 +51,7 @@ const Login = () => {
             // Signed in
             const user = userCredential.user;
             setUser(user)
-            axios.post('/jwt',{email : email}).then(() => {})
+            postSessionToken(axios, user).catch(() => {})
 
 
             toast.success(user?.email + " Log in success");
@@ -82,8 +83,7 @@ const Login = () => {
       setIsSubmitting(true);
       signUpWithGoogle()
         .then((res) => {
-          const email = { email: res.user.email }
-          axios.post("/jwt", email).then(() => {})
+          postSessionToken(axios, res.user).catch(() => {})
           toast.success("Login successful");
           navigate(location?.state ? location.state : "/");
         })

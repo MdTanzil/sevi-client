@@ -26,9 +26,12 @@ let refreshPromise = null;
 
 const refreshToken = () => {
   if (!refreshPromise) {
-    const email = getAuth(app).currentUser?.email;
-    if (!email) return Promise.reject(new Error("No signed-in user"));
-    refreshPromise = instance.post("/jwt", { email }).finally(() => {
+    const currentUser = getAuth(app).currentUser;
+    if (!currentUser) return Promise.reject(new Error("No signed-in user"));
+    refreshPromise = currentUser
+      .getIdToken()
+      .then((idToken) => instance.post("/jwt", { idToken }))
+      .finally(() => {
       refreshPromise = null;
     });
   }
