@@ -32,7 +32,10 @@ borrow books, and track borrowed books.
 - Add and update books through a shared form (sections: Basic Information,
   Publication Details, Cover & Stock, Description) — librarians and admins
   only. Typing an ISBN auto-fills the cover image from Open Library when
-  the image field is empty, and the form shows a cover preview. The Add
+  the image field is empty, and the form shows a cover preview; a valid
+  ISBN also fills any still-empty title, author, publisher, published
+  year and pages from Open Library (typed values are never overwritten,
+  and a not-found ISBN shows a clear message). The Add
   Book form warns live when the ISBN or the title + author already exists
   in the catalogue (existing entry, stock, details/edit links) and asks
   for confirmation before adding a likely duplicate
@@ -98,7 +101,9 @@ borrow books, and track borrowed books.
   of Add Book): a left sidebar navigates between Overview (library stats:
   books, copies, active/overdue borrows, users, out-of-stock books — plus
   demand insights: the most borrowed books and borrows per category,
-  with bars; titles link to the book, categories to their book list),
+  with bars; titles link to the book, categories to their book list —
+  and a "Low stock — restock needed" card listing books with 0 or 1 copy
+  left, stock chip and Edit link each),
   Books (a searchable, paginated book list with read-only stock, links to
   edit/add books, delete with confirmation — blocked while a book is
   borrowed — and CSV export of the current search view), Borrowed Books (per-user tracking — who is holding how many
@@ -110,7 +115,9 @@ borrow books, and track borrowed books.
   returned), Categories (a searchable, paginated table of thumbnails,
   names, and book counts, with add/edit/delete — renaming a category
   updates its books), and Users (admin only — manage users and their
-  roles). The active section is kept in the URL (`?section=...`) so it
+  roles). The sidebar shows attention badges — pending book requests on
+  Book Requests, overdue borrows on Borrowed Books (hidden at zero).
+  The active section is kept in the URL (`?section=...`) so it
   survives refresh and can be shared. Book cards no longer carry an
   Update button — editing happens from the dashboard or the book
   details page

@@ -255,6 +255,22 @@ const Dashboard = () => {
     [books, searchTerm]
   );
 
+  // Books about to run out (0 or 1 copy left), worst first, for the
+  // Overview restock card.
+  const lowStockBooks = useMemo(
+    () =>
+      (Array.isArray(books) ? books : [])
+        .filter((book) => Number(book.quantity) <= 1)
+        .sort(
+          (a, b) =>
+            Number(a.quantity) - Number(b.quantity) ||
+            String(a.name).localeCompare(String(b.name), undefined, {
+              sensitivity: "base",
+            })
+        ),
+    [books]
+  );
+
   // Pagination applies AFTER the search/filter. The page clamps when the
   // list shrinks under it (e.g. a book is deleted on the last page).
   const paginate = (list, page) => {
@@ -755,6 +771,62 @@ const Dashboard = () => {
               </CardContent>
             </Card>
           </div>
+
+          {/* Restock card: books with 0 or 1 copy left, so staff can
+              spot what needs restocking without scanning the whole
+              Books table. Edit opens the book form to raise stock. */}
+          <Card elevation={4} sx={{ mb: 6 }}>
+            <CardContent sx={{ p: { xs: 2, sm: 4 } }}>
+              <Typography variant="h6" component="h3" gutterBottom>
+                Low stock — restock needed
+              </Typography>
+              {lowStockBooks.length === 0 ? (
+                <p className="opacity-70">
+                  Every book has at least 2 copies in stock. Nothing to
+                  restock right now.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {lowStockBooks.map((book) => (
+                    <Box key={book._id}>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          to={`/books-details/${book._id}`}
+                          className="font-medium"
+                        >
+                          {book.name}
+                        </Link>
+                        <Chip
+                          label={
+                            Number(book.quantity) <= 0
+                              ? "Out of stock"
+                              : "1 left"
+                          }
+                          color={
+                            Number(book.quantity) <= 0 ? "error" : "warning"
+                          }
+                          size="small"
+                        />
+                        <Button
+                          component={Link}
+                          to={`/books-update/${book._id}`}
+                          size="small"
+                          variant="outlined"
+                          startIcon={<EditIcon />}
+                          sx={{ ml: "auto" }}
+                        >
+                          Edit
+                        </Button>
+                      </div>
+                      <div className="text-sm opacity-70">
+                        by {book.author}
+                      </div>
+                    </Box>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </>
       )}
 

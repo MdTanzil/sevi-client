@@ -11,6 +11,7 @@ import Typography from "@mui/material/Typography";
 import SafeImage from "./SafeImage";
 import ConfirmDialog from "./ConfirmDialog";
 import findDuplicateBook from "../utils/findDuplicateBook";
+import { fetchBookByIsbn } from "../utils/openLibraryBook";
 
 const currentYear = new Date().getFullYear();
 
@@ -43,6 +44,10 @@ const commonLanguages = [
  * live if the ISBN or the title + author already exists in the
  * catalogue, and asks for confirmation before submitting a likely
  * duplicate — adding it anyway stays possible.
+ *
+ * A valid ISBN also auto-fills the cover and, from Open Library, any
+ * still-empty title/author/publisher/year/pages fields. Typed values
+ * are never overwritten.
  */
 const BookForm = ({
   initialBook = {},
@@ -62,6 +67,15 @@ const BookForm = ({
   const [authorName, setAuthorName] = useState(initialBook.author || "");
   const [isbn, setIsbn] = useState(initialBook.isbn || "");
   const [imageUrl, setImageUrl] = useState(initialBook.imageUrl || "");
+  // Publisher/year/pages are controlled so the ISBN metadata
+  // auto-fill can write into them.
+  const [publisher, setPublisher] = useState(initialBook.publisher || "");
+  const [publishedYear, setPublishedYear] = useState(
+    initialBook.publishedYear ?? ""
+  );
+  const [pages, setPages] = useState(initialBook.pages ?? "");
+  // ISBN lookup feedback shown under the ISBN field.
+  const [isbnStatus, setIsbnStatus] = useState("");
   // Book waiting on the duplicate confirmation dialog.
   const [pendingBook, setPendingBook] = useState(null);
 
@@ -101,10 +115,49 @@ const BookForm = ({
     const value = e.target.value;
     setIsbn(value);
     maybeAutofillCover(value);
+    // Fetch details once a full 13-digit ISBN is typed. A 10-digit
+    // ISBN is fetched on blur instead, because typing a 13-digit ISBN
+    // passes through a valid 10-digit state on the way.
+    if (/^\d{13}$/.test(extractIsbnDigits(value))) {
+      maybeAutofillDetails(value);
+    }
   };
 
   const handleIsbnBlur = () => {
     maybeAutofillCover(isbn);
+    maybeAutofillDetails(isbn);
+  };
+
+  // Last ISBN whose details were fetched, seeded with the saved ISBN
+  // so opening the edit form never triggers a lookup on its own.
+  const fetchedIsbnRef = useRef(extractIsbnDigits(initialBook.isbn || ""));
+
+  // Fill still-empty fields from Open Library; anything already typed
+  // (or saved) is left exactly as it is.
+  const maybeAutofillDetails = async (isbnValue) => {
+    const digits = extractIsbnDigits(isbnValue);
+    if (!isIsbn(digits) || fetchedIsbnRef.current === digits) return;
+    fetchedIsbnRef.current = digits;
+    setIsbnStatus("Looking up book details…");
+    try {
+      const details = await fetchBookByIsbn(digits);
+      if (!details) {
+        setIsbnStatus("No details found for this ISBN — please type them in.");
+        return;
+      }
+      setBookName((prev) => (prev.trim() ? prev : details.title || prev));
+      setAuthorName((prev) => (prev.trim() ? prev : details.author || prev));
+      setPublisher((prev) => (prev.trim() ? prev : details.publisher || prev));
+      setPublishedYear((prev) =>
+        prev === "" || prev === null ? details.year || prev : prev
+      );
+      setPages((prev) =>
+        prev === "" || prev === null ? details.pages || prev : prev
+      );
+      setIsbnStatus("Book details filled from Open Library — check before saving.");
+    } catch {
+      setIsbnStatus("Could not look up this ISBN — please type the details in.");
+    }
   };
 
   // A URL the user types by hand is theirs — mark it so the autofill
@@ -266,7 +319,10 @@ const BookForm = ({
               value={isbn}
               onChange={handleIsbnChange}
               onBlur={handleIsbnBlur}
-              helperText="Cover image will be filled automatically from Open Library if left empty"
+              helperText={
+                isbnStatus ||
+                "Cover and book details will be filled automatically from Open Library"
+              }
               fullWidth
               InputLabelProps={{ shrink: true }}
             />
@@ -275,7 +331,8 @@ const BookForm = ({
               label="Publisher (optional)"
               name="bookPublisher"
               placeholder="e.g. Penguin Books"
-              defaultValue={initialBook.publisher || ""}
+              value={publisher}
+              onChange={(e) => setPublisher(e.target.value)}
               fullWidth
               InputLabelProps={{ shrink: true }}
             />
@@ -285,7 +342,8 @@ const BookForm = ({
               name="bookPublishedYear"
               inputProps={{ min: 1000, max: currentYear }}
               placeholder={`e.g. ${currentYear}`}
-              defaultValue={initialBook.publishedYear ?? ""}
+              value={publishedYear}
+              onChange={(e) => setPublishedYear(e.target.value)}
               fullWidth
               InputLabelProps={{ shrink: true }}
             />
@@ -312,7 +370,8 @@ const BookForm = ({
               name="bookPages"
               inputProps={{ min: 1 }}
               placeholder="e.g. 366"
-              defaultValue={initialBook.pages ?? ""}
+              value={pages}
+              onChange={(e) => setPages(e.target.value)}
               fullWidth
               InputLabelProps={{ shrink: true }}
             />

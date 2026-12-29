@@ -1,7 +1,9 @@
 import { useState } from "react";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
+import Chip from "@mui/material/Chip";
 import Divider from "@mui/material/Divider";
 import Drawer from "@mui/material/Drawer";
 import IconButton from "@mui/material/IconButton";
@@ -19,6 +21,8 @@ import CategoryIcon from "@mui/icons-material/Category";
 import InboxIcon from "@mui/icons-material/Inbox";
 import PeopleIcon from "@mui/icons-material/People";
 import useProfile from "../hooks/useProfile";
+import useAxios from "../hooks/useAxios";
+import { getDueStatus } from "../utils/borrowDates";
 
 const DRAWER_WIDTH = 240;
 
@@ -39,8 +43,38 @@ const SECTION_ITEMS = [
 // is provided (the dashboard itself), section clicks switch in place;
 // otherwise they link to /dashboard?section=<key>.
 const DashboardLayout = ({ active, onSectionChange, children }) => {
-  const { isAdmin } = useProfile();
+  const { isAdmin, canManageBooks } = useProfile();
+  const axios = useAxios();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  // Attention badges: pending book requests and overdue borrows, so
+  // staff see where work is waiting without opening every section.
+  // Same query keys as the dashboard page, so the data is cached once
+  // and stays in sync with the sections themselves.
+  const { data: borrows = [] } = useQuery({
+    queryKey: ["adminBorrows"],
+    queryFn: async () => {
+      const res = await axios.get("/admin/borrows");
+      return res.data;
+    },
+    enabled: canManageBooks,
+  });
+  const { data: bookRequests = [] } = useQuery({
+    queryKey: ["adminBookRequests"],
+    queryFn: async () => {
+      const res = await axios.get("/admin/book-requests");
+      return res.data;
+    },
+    enabled: canManageBooks,
+  });
+  const badgeCounts = {
+    borrows: (Array.isArray(borrows) ? borrows : []).filter(
+      (record) => getDueStatus(record) === "overdue"
+    ).length,
+    requests: (Array.isArray(bookRequests) ? bookRequests : []).filter(
+      (request) => request.status === "pending"
+    ).length,
+  };
 
   const handleDrawerToggle = () => setMobileOpen((open) => !open);
   const handleDrawerClose = () => setMobileOpen(false);
@@ -78,6 +112,18 @@ const DashboardLayout = ({ active, onSectionChange, children }) => {
             >
               <ListItemIcon>{item.icon}</ListItemIcon>
               <ListItemText primary={item.label} />
+              {badgeCounts[item.key] > 0 && (
+                <Chip
+                  label={badgeCounts[item.key]}
+                  color={item.key === "borrows" ? "error" : "warning"}
+                  size="small"
+                  aria-label={
+                    item.key === "borrows"
+                      ? `${badgeCounts[item.key]} overdue borrows`
+                      : `${badgeCounts[item.key]} pending book requests`
+                  }
+                />
+              )}
             </ListItemButton>
           );
           return (
@@ -195,6 +241,7 @@ DashboardLayout.propTypes = {
     "books",
     "borrows",
     "categories",
+    "requests",
     "users",
   ]).isRequired,
   onSectionChange: PropTypes.func,
