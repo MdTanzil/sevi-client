@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import useAxios from "../hooks/useAxios";
 import { useNavigate, useParams } from "react-router-dom";
@@ -17,6 +17,7 @@ import BookCard from "./BookCard";
 import BookReviews from "../components/BookReviews";
 import BookReservations from "../components/BookReservations";
 import BorrowDialog from "../components/BorrowDialog";
+import { recordRecentlyViewed } from "../utils/recentlyViewed";
 
 const MAX_ACTIVE_BORROWS = 3;
 const SingleBook = () => {
@@ -47,6 +48,12 @@ const SingleBook = () => {
     queryKey: ["book", id],
     queryFn: books,
   });
+
+  // Remember this view for the home page "Recently viewed" shelf
+  // (browser-local, works signed out too).
+  useEffect(() => {
+    if (book?._id) recordRecentlyViewed(book._id);
+  }, [book?._id]);
 
   // The caller's active borrows — the Borrow button is disabled at the
   // 3-book limit (the server enforces the limit too). Signed-out

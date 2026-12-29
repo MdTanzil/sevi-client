@@ -16,6 +16,7 @@ import toast from "react-hot-toast";
 import SafeImage from "./SafeImage";
 import ExtendBorrowButton from "./ExtendBorrowButton";
 import { getDueStatus } from "../utils/borrowDates";
+import { downloadDueDateIcs } from "../utils/dueDateCalendar";
 
 const BorrowCard = ({ data, refetch }) => {
   const axios = useAxios();
@@ -132,8 +133,24 @@ const BorrowCard = ({ data, refetch }) => {
         )}
       </CardContent>
 
-      <CardActions sx={{ justifyContent: "center", gap: 1 }}>
+      <CardActions sx={{ justifyContent: "center", gap: 1, flexWrap: "wrap" }}>
         <ExtendBorrowButton record={data} onExtended={refetch} />
+        <Button
+          variant="outlined"
+          size="small"
+          sx={{ textTransform: "none", m: 0.5 }}
+          onClick={() => {
+            if (downloadDueDateIcs(data)) {
+              toast.success(
+                "Calendar file downloaded — open it to add the return date"
+              );
+            } else {
+              toast.error("Could not create the calendar file.");
+            }
+          }}
+        >
+          Add to calendar
+        </Button>
         <Button
           variant="contained"
           color="secondary"

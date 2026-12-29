@@ -9,7 +9,9 @@ borrow books, and track borrowed books.
 ## Features
 
 - Browse books by category (13 categories on the home page)
-- Home page book shelves under the hero: "New arrivals" (the 8 newest
+- Home page book shelves under the hero: "Recently viewed" (the last
+  books opened in this browser, kept in localStorage, with a Clear
+  button; hidden until a book has been viewed), "New arrivals" (the 8 newest
   books) and "Most borrowed" (the 8 most borrowed, with a "Borrowed N
   times" caption) — visible to signed-out visitors too; each shelf's
   "View all books" button opens the All Books list (New arrivals
@@ -45,7 +47,9 @@ borrow books, and track borrowed books.
 - Borrow books with a return date, view borrowed books, and return them
   (max 3 books at a time); borrow history is kept on the profile page.
   Each loan can be extended once by 5 days from the borrowed-books page
-  or the profile history (not for overdue books), and a returned book
+  or the profile history (not for overdue books), its return date can be
+  saved to a calendar via the card's "Add to calendar" button (downloads
+  an .ics all-day event with a reminder), and a returned book
   can be borrowed again in one click from the history ("Borrow again" —
   books currently held show "Currently borrowed" and out-of-stock books
   "Out of stock" instead)
