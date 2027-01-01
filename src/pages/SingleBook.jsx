@@ -13,6 +13,7 @@ import Typography from "@mui/material/Typography";
 import useAuth from "../hooks/useAuth";
 import toast from "react-hot-toast";
 import SafeImage from "../components/SafeImage";
+import FollowButton from "../components/FollowButton";
 import BookCard from "./BookCard";
 import BookReviews from "../components/BookReviews";
 import BookReservations from "../components/BookReservations";
@@ -329,6 +330,26 @@ const SingleBook = () => {
               >
                 {isWishlisted ? "Wishlisted" : "Wishlist"}
               </Button>
+            </Box>
+            <Box
+              sx={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 1,
+                justifyContent: "center",
+                mt: 1,
+              }}
+            >
+              <FollowButton
+                type="author"
+                value={author}
+                onRequireLogin={() => requireSignIn("follow authors")}
+              />
+              <FollowButton
+                type="category"
+                value={category}
+                onRequireLogin={() => requireSignIn("follow categories")}
+              />
             </Box>
             {quantity < 1 && (
               <Typography

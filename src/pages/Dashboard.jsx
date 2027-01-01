@@ -40,6 +40,7 @@ import LendBookDialog from "../components/LendBookDialog";
 import EditReturnDateDialog from "../components/EditReturnDateDialog";
 import { filterBooks } from "../utils/searchBooks";
 import { getDueStatus, toDateOnly } from "../utils/borrowDates";
+import { catalogueCompleteness } from "../utils/catalogueCompleteness";
 import { BORROW_STATUS_OPTIONS, filterBorrows } from "../utils/filterBorrows";
 import {
   booksToCsvRows,
@@ -271,6 +272,12 @@ const Dashboard = () => {
     [books]
   );
 
+  // Catalogue completeness from the same loaded books list.
+  const completeness = useMemo(
+    () => catalogueCompleteness(books),
+    [books]
+  );
+
   // Pagination applies AFTER the search/filter. The page clamps when the
   // list shrinks under it (e.g. a book is deleted on the last page).
   const paginate = (list, page) => {
@@ -484,6 +491,24 @@ const Dashboard = () => {
       refetchBorrows();
     } finally {
       setReturningId(null);
+    }
+  };
+
+  // Nudge the borrower about an overdue/due-soon loan (server allows
+  // one reminder per borrow per day).
+  const [remindingId, setRemindingId] = useState(null);
+  const handleSendReminder = async (record) => {
+    setRemindingId(record._id);
+    try {
+      await axios.post(`/admin/borrows/${record._id}/remind`);
+      toast.success(`Reminder sent to ${record.email}`);
+    } catch (error) {
+      toast.error(
+        error?.response?.data?.error ||
+          "Could not send the reminder. Please try again."
+      );
+    } finally {
+      setRemindingId(null);
     }
   };
 
@@ -824,6 +849,67 @@ const Dashboard = () => {
                     </Box>
                   ))}
                 </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Catalogue completeness: books missing optional metadata,
+              worst first, so staff can finish entries via Edit. */}
+          <Card elevation={4} sx={{ mb: 6 }}>
+            <CardContent sx={{ p: { xs: 2, sm: 4 } }}>
+              <Typography variant="h6" component="h3" gutterBottom>
+                Catalogue completeness
+              </Typography>
+              {completeness.incompleteCount === 0 ? (
+                <p className="opacity-70">
+                  Every book has complete catalogue details. Nothing to
+                  fill in.
+                </p>
+              ) : (
+                <>
+                  <p className="opacity-70">
+                    {completeness.complete} of {completeness.total} books
+                    are complete. Missing across the catalogue:{" "}
+                    {completeness.fieldCounts
+                      .filter((field) => field.missing > 0)
+                      .map((field) => `${field.label} (${field.missing})`)
+                      .join(", ")}
+                    .
+                  </p>
+                  <div className="space-y-3 mt-3">
+                    {completeness.worst.map(({ book, missing }) => (
+                      <Box key={book._id}>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            to={`/books-details/${book._id}`}
+                            className="font-medium"
+                          >
+                            {book.name}
+                          </Link>
+                          <Chip
+                            label={`${missing.length} missing`}
+                            color="warning"
+                            size="small"
+                          />
+                          <Button
+                            component={Link}
+                            to={`/books-update/${book._id}`}
+                            size="small"
+                            variant="outlined"
+                            startIcon={<EditIcon />}
+                            sx={{ ml: "auto" }}
+                          >
+                            Edit
+                          </Button>
+                        </div>
+                        <div className="text-sm opacity-70">
+                          Missing:{" "}
+                          {missing.map((field) => field.label).join(", ")}
+                        </div>
+                      </Box>
+                    ))}
+                  </div>
+                </>
               )}
             </CardContent>
           </Card>
@@ -1486,6 +1572,19 @@ const Dashboard = () => {
                             ? "Returning..."
                             : "Mark returned"}
                         </Button>
+                        {(status === "overdue" || status === "due-soon") && (
+                          <Button
+                            variant="outlined"
+                            color="warning"
+                            size="small"
+                            onClick={() => handleSendReminder(record)}
+                            disabled={remindingId === record._id}
+                          >
+                            {remindingId === record._id
+                              ? "Sending..."
+                              : "Send reminder"}
+                          </Button>
+                        )}
                       </div>
                     </Box>
                   );
@@ -1570,6 +1669,20 @@ const Dashboard = () => {
                                   ? "Returning..."
                                   : "Mark returned"}
                               </Button>
+                              {(getDueStatus(record) === "overdue" ||
+                                getDueStatus(record) === "due-soon") && (
+                                <Button
+                                  variant="outlined"
+                                  color="warning"
+                                  size="small"
+                                  onClick={() => handleSendReminder(record)}
+                                  disabled={remindingId === record._id}
+                                >
+                                  {remindingId === record._id
+                                    ? "Sending..."
+                                    : "Send reminder"}
+                                </Button>
+                              )}
                             </div>
                           </TableCell>
                         </TableRow>

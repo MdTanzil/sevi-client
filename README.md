@@ -99,7 +99,8 @@ borrow books, and track borrowed books.
   currently in hand, favourite category and most-read author — from
   the member's own borrow history), a yearly reading goal with a
   progress bar from books returned that year (saved on the profile,
-  editable/removable), editable name/phone/address,
+  editable/removable), a Following list (followed authors/categories
+  with unfollow — follow from any book page), editable name/phone/address,
   password and email change,
   and an admin page to manage users and their roles — with search,
   pagination, add/edit/delete users, and each user's borrow history
@@ -109,7 +110,9 @@ borrow books, and track borrowed books.
   demand insights: the most borrowed books and borrows per category,
   with bars; titles link to the book, categories to their book list —
   and a "Low stock — restock needed" card listing books with 0 or 1 copy
-  left, stock chip and Edit link each),
+  left, stock chip and Edit link each, plus a "Catalogue completeness"
+  card listing books missing ISBN/publisher/year/language/pages/cover,
+  worst first, with Edit links),
   Books (a searchable, paginated book list with read-only stock, links to
   edit/add books, delete with confirmation — blocked while a book is
   borrowed — and CSV export of the current search view), Borrowed Books (per-user tracking — who is holding how many
@@ -117,8 +120,8 @@ borrow books, and track borrowed books.
   users with overdue highlighting, searchable by book, author or
   borrower, filterable by due status (overdue / due soon / on
   time), and exportable to CSV as filtered; librarians can lend a book on a user's
-  behalf, change a return date up to 30 days out, and mark borrows
-  returned), Categories (a searchable, paginated table of thumbnails,
+  behalf, change a return date up to 30 days out, mark borrows
+  returned, and send overdue/due-soon borrowers a reminder nudge), Categories (a searchable, paginated table of thumbnails,
   names, and book counts, with add/edit/delete — renaming a category
   updates its books), and Users (admin only — manage users and their
   roles). The sidebar shows attention badges — pending book requests on
